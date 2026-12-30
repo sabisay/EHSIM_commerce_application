@@ -23,7 +23,7 @@ namespace webapi.Controllers
 		public ApiResult CreateOrUpdate([FromBody] UrunCreateVM dataVM)
 		{
 			if (!ModelState.IsValid)
-				return new ApiResult { Result = false, Message = "Form'da doldurulmayan alanlar mevcut,lütfen doldurun." };
+				return new ApiResult { Result = false, Message = "Form'da doldurulmayan alanlar mevcut,lÃ¼tfen doldurun." };
 			Urun data;
 			if (dataVM.Id > 0)
 			{
@@ -53,7 +53,7 @@ namespace webapi.Controllers
 				};
 				if (_unitOfWork.Repository<Urun>().Any(x => x == data))
 				{
-					return new ApiResult { Result = false, Message = "Daha önce eklenmiş" };
+					return new ApiResult { Result = false, Message = "Daha Ã¶nce eklenmiÅŸ" };
 				}
 			}
 
@@ -68,12 +68,12 @@ namespace webapi.Controllers
 			var data = _unitOfWork.Repository<Urun>().GetById(id);
 			//if (_unitOfWork.Repository<Kullanici>().Any(i => i.RolId == id))
 			//{
-			//    return new ApiResult { Result = false, Message = "Rol kullanıcı tarafından kullanılmaktadır." };
+			//    return new ApiResult { Result = false, Message = "Rol kullanÄ±cÄ± tarafÄ±ndan kullanÄ±lmaktadÄ±r." };
 			//}
 
 			if (data == null)
 			{
-				return new ApiResult { Result = false, Message = "Belirtilen ürün bulunamadı." };
+				return new ApiResult { Result = false, Message = "Belirtilen Ã¼rÃ¼n bulunamadÄ±." };
 			}
 
 			_unitOfWork.Repository<Urun>().Delete(data.Id);

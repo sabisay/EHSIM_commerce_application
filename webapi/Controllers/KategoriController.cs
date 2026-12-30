@@ -25,7 +25,7 @@ namespace webapi.Controllers
         public ApiResult CreateOrUpdate([FromBody] KategoriCreateVM dataVM)
         {
             if (!ModelState.IsValid)
-                return new ApiResult { Result = false, Message = "Form'da doldurulmayan alanlar mevcut,lütfen doldurun." };
+                return new ApiResult { Result = false, Message = "Form'da doldurulmayan alanlar mevcut,lÃ¼tfen doldurun." };
             Kategori data;
             if (dataVM.Id > 0)
             {
@@ -44,7 +44,7 @@ namespace webapi.Controllers
                 };
                 if (_unitOfWork.Repository<Kategori>().Any(x => x == data))
                 {
-                    return new ApiResult { Result = false, Message = "Daha önce eklenmiþ" };
+                    return new ApiResult { Result = false, Message = "Daha Ã¶nce eklenmiÅŸ" };
                 }
             }
 
@@ -59,12 +59,12 @@ namespace webapi.Controllers
             var data = _unitOfWork.Repository<Kategori>().GetById(id);
             //if (_unitOfWork.Repository<Kullanici>().Any(i => i.RolId == id))
             //{
-            //    return new ApiResult { Result = false, Message = "Rol kullanýcý tarafýndan kullanýlmaktadýr." };
+            //    return new ApiResult { Result = false, Message = "Rol kullanÄ±cÄ± tarafÄ±ndan kullanÄ±lmaktadÄ±r." };
             //}
 
             if (data == null)
             {
-                return new ApiResult { Result = false, Message = "Belirtilen kategori bulunamadý." };
+                return new ApiResult { Result = false, Message = "Belirtilen kategori bulunamadÄ±." };
             }
 
             _unitOfWork.Repository<Kategori>().Delete(data.Id);

@@ -24,7 +24,6 @@ const Example = () => {
         queryKey: ['table-data'],
         queryFn: async () => {
             var responseData;
-            const FormData = require('form-data');
             let data = new FormData();
             data.append('pageSize', 0);
             data.append('pageIndex', 0);

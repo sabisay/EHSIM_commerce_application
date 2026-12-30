@@ -24,7 +24,7 @@ namespace webapi.Controllers
         public ApiResult CreateOrUpdate([FromBody] FirmaCreateVM dataVM) 
         {
             if (!ModelState.IsValid)
-                return new ApiResult { Result = false, Message = "Form'da doldurulmayan alanlar mevcut,lütfen doldurun." };
+                return new ApiResult { Result = false, Message = "Form'da doldurulmayan alanlar mevcut,lÃ¼tfen doldurun." };
             Firma data;
             if (dataVM.FirmaId > 0)
             {
@@ -50,7 +50,7 @@ namespace webapi.Controllers
                 };
                 if (_unitOfWork.Repository<Firma>().Any(x => x == data))
                 {
-                    return new ApiResult { Result = false, Message = "Daha önce eklenmiþ" };
+                    return new ApiResult { Result = false, Message = "Daha Ã¶nce eklenmiÅŸ" };
                 }
             }
 
@@ -66,12 +66,12 @@ namespace webapi.Controllers
             var data = _unitOfWork.Repository<Firma>().GetById(id);
             //if (_unitOfWork.Repository<Kullanici>().Any(i => i.RolId == id))
             //{
-            //    return new ApiResult { Result = false, Message = "Rol kullanýcý tarafýndan kullanýlmaktadýr." };
+            //    return new ApiResult { Result = false, Message = "Rol kullanÄ±cÄ± tarafÄ±ndan kullanÄ±lmaktadÄ±r." };
             //}
 
             if (data == null)
             {
-                return new ApiResult { Result = false, Message = "Belirtilen firma bulunamadý." };
+                return new ApiResult { Result = false, Message = "Belirtilen firma bulunamadÄ±." };
             }
 
             _unitOfWork.Repository<Firma>().Delete(data.Id);
