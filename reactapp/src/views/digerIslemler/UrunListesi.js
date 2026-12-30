@@ -8,58 +8,57 @@ import { Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material';
 import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
 import { IconInfoCircle } from '@tabler/icons';
-import React from 'react';
+import { urunResmiUrl } from './urunResmi';
+
+const UrunDetayModal = ({ urun, onClose }) => (
+    <Modal open={urun !== null} onClose={onClose}>
+        <Box
+            sx={{
+                position: 'absolute',
+                top: '50%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)',
+                bgcolor: 'white',
+                boxShadow: 24,
+                p: 4,
+                width: '400px',
+                maxWidth: '90vw',
+                maxHeight: '90vh',
+                overflow: 'auto',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 2
+            }}
+        >
+            <Typography variant="h1">{urun?.urunAdi}</Typography>
+            <Typography>{urun?.urunDetay}</Typography>
+            {urun?.urunResmi ? (
+                <img
+                    src={urunResmiUrl(urun.urunResmi)}
+                    alt={urun.urunAdi}
+                    style={{ maxWidth: '100%', maxHeight: '50vh', objectFit: 'contain' }}
+                />
+            ) : (
+                <Typography color="textSecondary">Bu ürün için resim eklenmemiş.</Typography>
+            )}
+            <Button onClick={onClose}>Kapat</Button>
+        </Box>
+    </Modal>
+);
 
 const Example = () => {
     const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
     const navigate = useNavigate();
 
     const [columnFilters, setColumnFilters] = useState([]);
-    const [modalOpen, setModalOpen] = useState(false);
+    const [seciliUrun, setSeciliUrun] = useState(null);
     const [globalFilter, setGlobalFilter] = useState('');
     const [sorting, setSorting] = useState([]);
     const [pagination, setPagination] = useState({
         pageIndex: 0,
         pageSize: 10
     });
-
-    const BlocknoteModal = ({ open, onClose, urunAdi }) => {
-        return (
-            <Modal open={open} onClose={onClose}>
-                <Box
-                    sx={{
-                        position: 'absolute',
-                        top: '50%',
-                        left: '50%',
-                        transform: 'translate(-50%, -50%)',
-                        bgcolor: 'white',
-                        boxShadow: 24,
-                        p: 4,
-                        height: '200px',
-                        width: '400px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        justifyContent: 'center',
-                        alignItems: 'center'
-                    }}
-                >
-                    <Typography variant="h1" gutterBottom>
-                        {urunAdi}
-                    </Typography>
-                    <img id="uploadedImage" src="https://localhost:7002/api/Urun/UploadImage/KawaiiDressUp.png" alt="Uploaded"></img>
-                    <Button onClick={onClose}>Kapat</Button>
-                </Box>
-            </Modal>
-        );
-    };
-
-    const handleOpenModal = () => {
-        setModalOpen(true);
-    };
-
-    const handleCloseModal = () => {
-        setModalOpen(false);
-    };
 
     const { data, isError, isFetching, isLoading, refetch } = useQuery({
         queryKey: ['table-data'],
@@ -164,6 +163,7 @@ const Example = () => {
 
     return (
         <>
+            <UrunDetayModal urun={seciliUrun} onClose={() => setSeciliUrun(null)} />
             <MaterialReactTable
                 enableRowActions
                 displayColumnDefOptions={{
@@ -174,13 +174,6 @@ const Example = () => {
                 }}
                 renderRowActions={({ row }) => (
                     <div>
-                        <BlocknoteModal open={modalOpen} onClose={handleCloseModal} urunAdi={row.original.urunAdi}>
-                            <img
-                                id="uploadedImage"
-                                src="https://localhost:7002/api/Urun/UploadImage/KawaiiDressUp.png"
-                                alt="Uploaded"
-                            ></img>
-                        </BlocknoteModal>
                         <Box
                             sx={{
                                 display: 'flex',
@@ -190,7 +183,7 @@ const Example = () => {
                                 alignItems: 'center'
                             }}
                         >
-                            <IconButton color="secondary" onClick={() => handleOpenModal(row.original.id)}>
+                            <IconButton color="secondary" onClick={() => setSeciliUrun(row.original)}>
                                 <IconInfoCircle />
                             </IconButton>
                             <IconButton

@@ -15,8 +15,13 @@ namespace webapi.Controllers
 	[ApiController]
 	public class UrunController : BaseWebApiController
 	{
-		public UrunController(IHttpContextAccessor httpContextAccessor) : base(httpContextAccessor)
+		private const long MaxImageSize = 5 * 1024 * 1024;
+		private static readonly string[] ImageExtensions = { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
+		private readonly IWebHostEnvironment _environment;
+
+		public UrunController(IHttpContextAccessor httpContextAccessor, IWebHostEnvironment environment) : base(httpContextAccessor)
 		{
+			_environment = environment;
 		}
 
 		[HttpPost("CreateOrUpdate")]
@@ -36,6 +41,7 @@ namespace webapi.Controllers
 				data.Birim = dataVM.Birim;
 				data.BirimliFiyat = dataVM.BirimliFiyat;
 				data.UrunStok = dataVM.UrunStok;
+				data.UrunResmi = dataVM.UrunResmi ?? "";
 			}
 			else
 			{
@@ -49,7 +55,7 @@ namespace webapi.Controllers
 					Birim= dataVM.Birim,
 					BirimliFiyat = dataVM.BirimliFiyat,
 					UrunStok = dataVM.UrunStok,
-					UrunResmi = dataVM.UrunResmi
+					UrunResmi = dataVM.UrunResmi ?? ""
 				};
 				if (_unitOfWork.Repository<Urun>().Any(x => x == data))
 				{
@@ -124,27 +130,29 @@ namespace webapi.Controllers
 		}
 
         [HttpPost("UploadImage")]
-        public async Task<IActionResult> UploadImage(IFormFile file)
+        [RequestSizeLimit(MaxImageSize + 64 * 1024)]
+        public async Task<ApiResult<string>> UploadImage(IFormFile file)
         {
             if (file == null || file.Length == 0)
-            {
-                return BadRequest("File not selected");
-            }
+                return new ApiResult<string> { Result = false, Message = "Dosya seçilmedi." };
+            if (file.Length > MaxImageSize)
+                return new ApiResult<string> { Result = false, Message = "Resim en fazla 5 MB olabilir." };
 
-            var directoryPath = Path.Combine(Directory.GetCurrentDirectory(), "uploads");
-            if (!Directory.Exists(directoryPath))
-            {
-                Directory.CreateDirectory(directoryPath);
-            }
+            var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+            if (!ImageExtensions.Contains(extension))
+                return new ApiResult<string> { Result = false, Message = "Sadece JPG, PNG, WEBP veya GIF yükleyebilirsiniz." };
 
-            var filePath = Path.Combine(directoryPath, file.FileName);
+            // The client's file name is never used on disk, so it cannot overwrite or escape the uploads folder
+            var fileName = $"{Guid.NewGuid():N}{extension}";
+            var directoryPath = Path.Combine(_environment.ContentRootPath, "uploads");
+            Directory.CreateDirectory(directoryPath);
 
-            using (var stream = new FileStream(filePath, FileMode.Create))
+            using (var stream = new FileStream(Path.Combine(directoryPath, fileName), FileMode.CreateNew))
             {
                 await file.CopyToAsync(stream);
             }
 
-            return Ok("File uploaded successfully");
+            return new ApiResult<string> { Data = fileName, Result = true };
         }
     }
 }

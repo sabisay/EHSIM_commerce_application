@@ -7,7 +7,10 @@ import { toast } from 'react-toastify';
 import { useParams } from 'react-router-dom';
 import { useEffect } from 'react';
 import Select from 'react-select';
+import { urunResmiUrl } from './urunResmi';
 import './urunEkle.css';
+
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
 
@@ -31,6 +34,7 @@ function UrunEkle() {
     const [urunStok, setUrunStok] = useState('');
     const [urunResmi, setUrunResmi] = useState('');
     const [selectedFile, setSelectedFile] = useState(null);
+    const [previewUrl, setPreviewUrl] = useState('');
 
     const options = [
         { value: 'tl', label: ' ₺ TL' },
@@ -61,24 +65,29 @@ function UrunEkle() {
         setUrunStok(selectedOption.value);
     };
     const handleChangeFile = (event) => {
-        setSelectedFile(event.target.files[0]);
+        const file = event.target.files[0] ?? null;
+        if (file && file.size > MAX_IMAGE_SIZE) {
+            toast.error('Resim en fazla 5 MB olabilir.');
+            event.target.value = '';
+            setSelectedFile(null);
+            return;
+        }
+        setSelectedFile(file);
     };
-    const handleUpload = () => {
+
+    // Yeni resim seçildiyse yükler; ürüne kaydedilecek dosya adını döner
+    const uploadImage = async () => {
+        if (!selectedFile) return urunResmi;
+
         const formData = new FormData();
         formData.append('file', selectedFile);
-
-        axios
-            .post('http://localhost:5273/api/Urun/UploadImage', formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data'
-                }
-            })
-            .then((response) => {
-                console.log(response.data);
-            })
-            .catch((error) => {
-                console.error(error);
-            });
+        const response = await axios.post('http://localhost:5273/api/Urun/UploadImage', formData);
+        if (!response.data.result) {
+            throw new Error(response.data.message);
+        }
+        setUrunResmi(response.data.data);
+        setSelectedFile(null);
+        return response.data.data;
     };
 
     const selectStylesKDV = {
@@ -143,7 +152,18 @@ function UrunEkle() {
     };
 
     useEffect(() => {
+        if (!selectedFile) {
+            setPreviewUrl('');
+            return undefined;
+        }
+        const url = URL.createObjectURL(selectedFile);
+        setPreviewUrl(url);
+        return () => URL.revokeObjectURL(url);
+    }, [selectedFile]);
+
+    useEffect(() => {
         console.log(id);
+        setSelectedFile(null);
         kategoriSelectPromise();
         if (typeof id !== 'undefined') {
             setIsUpdate(id);
@@ -162,7 +182,6 @@ function UrunEkle() {
     }, [id]);
 
     const urunEkle = async () => {
-        handleUpload();
         if (typeof id !== 'undefined') {
             toast.promise(UrunEklePromise(), {
                 pending: 'Ürün güncelleniyor',
@@ -184,6 +203,17 @@ function UrunEkle() {
         return new Promise(async (resolve, reject) => {
             const start = Date.now();
             setValidationErrors({});
+
+            let yuklenenResim;
+            try {
+                yuklenenResim = await uploadImage();
+            } catch (error) {
+                console.error(error);
+                toast.error('Resim yüklenemedi: ' + error.message);
+                reject(error);
+                return;
+            }
+
             let data = JSON.stringify({
                 id: typeof id !== 'undefined' ? id : 0,
                 urunAdi: urunAdi,
@@ -194,7 +224,7 @@ function UrunEkle() {
                 birim: birim,
                 birimliFiyat: urunFiyat + ' ' + birim,
                 urunStok: urunStok,
-                urunResmi: urunResmi
+                urunResmi: yuklenenResim
             });
 
             let config = {
@@ -224,7 +254,7 @@ function UrunEkle() {
                 })
                 .catch((error) => {
                     console.log(error);
-                    setValidationErrors(error.response.data.errors);
+                    setValidationErrors(error.response?.data?.errors ?? {});
                     reject(error); // Hata durumunda Promise'ı reddet
                 });
         });
@@ -422,9 +452,23 @@ function UrunEkle() {
                                 </div>
                                 <div style={{ marginTop: '20px' }}>Ürün Resmi (Opsiyonel)</div>
                                 <div style={{ marginTop: '20px' }}>
-                                    <input type="file" accept="image/*" onChange={handleChangeFile} />
+                                    <input
+                                        key={urunResmi}
+                                        type="file"
+                                        accept=".jpg,.jpeg,.png,.webp,.gif"
+                                        aria-label="Ürün Resmi"
+                                        onChange={handleChangeFile}
+                                    />
                                 </div>
-                                <div style={{ marginTop: '20px' }}>{urunResmi && <img src={urunResmi} alt="Ürün Resmi" />}</div>
+                                <div style={{ marginTop: '20px' }}>
+                                    {(previewUrl || urunResmi) && (
+                                        <img
+                                            src={previewUrl || urunResmiUrl(urunResmi)}
+                                            alt={urunAdi || 'Ürün'}
+                                            style={{ maxWidth: '100%', maxHeight: '250px', objectFit: 'contain' }}
+                                        />
+                                    )}
+                                </div>
                                 <Button onClick={urunEkle} className="mb-2" margin="normal" variant="contained">
                                     Kaydet
                                 </Button>

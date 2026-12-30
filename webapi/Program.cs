@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using webapi.Data.Concrete;
 using webapi.Data;
 using webapi.Data.Interface;
@@ -35,6 +36,15 @@ app.UseCors("AllowAllOrigins");
 
 app.UseRouting();
 app.UseStaticFiles();
+
+// Product images saved by UrunController.UploadImage
+var uploadsPath = Path.Combine(app.Environment.ContentRootPath, "uploads");
+Directory.CreateDirectory(uploadsPath);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(uploadsPath),
+    RequestPath = "/uploads"
+});
 app.MapControllers();
 
 app.Run();
